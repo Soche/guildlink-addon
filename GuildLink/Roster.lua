@@ -1,9 +1,10 @@
 local _, ns = ...
 
--- Snapshots the in-game guild roster (every member's name and rank) so the
--- bot can keep Discord roles in line with guild ranks, including for members
--- who demote, leave, or never upload themselves. Saved per guild in
--- GuildLinkDB.guildRosters; the newest snapshot from any member wins.
+-- Snapshots the in-game guild roster (every member's name, rank, class and
+-- level) so the bot can keep Discord roles in line with guild ranks,
+-- including for members who demote, leave, or never upload themselves, and
+-- show class and level for members who can't run the addon. Saved per guild
+-- in GuildLinkDB.guildRosters; the newest snapshot from any member wins.
 
 local function RankNames()
   local ranks = {}
@@ -24,9 +25,15 @@ function ns.ScanGuildRoster()
 
   local members = {}
   for i = 1, total do
-    local name, _, rankIndex = GetGuildRosterInfo(i)
+    -- name, rank, rankIndex, level, class, zone, note, officerNote, online, status, classFile
+    local name, _, rankIndex, level, _, _, _, _, _, _, classFile = GetGuildRosterInfo(i)
     if name and rankIndex then
-      members[#members + 1] = { name = name, rankIndex = rankIndex }
+      members[#members + 1] = {
+        name = name,
+        rankIndex = rankIndex,
+        level = type(level) == "number" and level > 0 and level or nil,
+        class = type(classFile) == "string" and classFile ~= "" and classFile or nil,
+      }
     end
   end
   -- Only keep a complete roster: a partial one (still loading, or only
